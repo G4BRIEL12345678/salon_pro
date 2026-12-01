@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function getUserRole() {
+      return request.auth.token.role != null
+        ? request.auth.token.role
+        : get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isStaff() {
+      return isSignedIn() && getUserRole() in ['admin_principal', 'gerente', 'funcionario'];
+    }
+
+    function isManagerOrAdmin() {
+      return isSignedIn() && getUserRole() in ['admin_principal', 'gerente'];
+    }
+
+    function isPrincipalAdmin() {
+      return isSignedIn() && getUserRole() == 'admin_principal';
+    }
+
+    // Usuários: cliente só cria/lê o próprio registro com role == 'cliente'
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isStaff());
+      allow create: if isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.role == 'cliente';
+      allow update: if isPrincipalAdmin()
+        || (isSignedIn() && request.auth.uid == userId && request.resource.data.role == resource.data.role);
+    }
+
+    // Clientes: isolamento total por UID
+    match /clients/{clientId} {
+      allow read, update: if isSignedIn() && (request.auth.uid == clientId || isStaff());
+      allow create: if isSignedIn() && request.auth.uid == clientId;
+      allow delete: if isPrincipalAdmin();
+    }
+
+    // Catálogo público (leitura aberta, escrita apenas Gerente/Admin Principal)
+    match /services/{id} {
+      allow read: if true;
+      allow write: if isManagerOrAdmin();
+    }
+
+    match /products/{id} {
+      allow read: if true;
+      allow create, delete: if isManagerOrAdmin();
+      allow update: if isManagerOrAdmin()
+        || (isSignedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estoque']));
+    }
+
+    match /employees/{id} {
+      allow read: if true;
+      allow write: if isManagerOrAdmin();
+    }
+
+    match /promotions/{id} {
+      allow read: if true;
+      allow write: if isManagerOrAdmin();
+    }
+
+    match /reviews/{id} {
+      allow read: if true;
+      allow create: if isSignedIn();
+      allow update, delete: if isManagerOrAdmin();
+    }
+
+    // Agendamentos e travas de horário
+    match /appointments/{apptId} {
+      allow read: if isSignedIn() && (resource.data.clientId == request.auth.uid || isStaff());
+      allow create: if isSignedIn() && request.resource.data.clientId == request.auth.uid;
+      allow update: if isSignedIn() && (resource.data.clientId == request.auth.uid || isStaff());
+      allow delete: if isPrincipalAdmin();
+    }
+
+    match /appointment_locks/{slotKey} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow delete: if isSignedIn();
+    }
+
+    // Pedidos
+    match /orders/{orderId} {
+      allow read: if isSignedIn() && (resource.data.clientId == request.auth.uid || isStaff());
+      allow create: if isSignedIn() && request.resource.data.clientId == request.auth.uid;
+      allow update: if isStaff();
+    }
+
+    // Notificações e Configurações
+    match /notifications/{notifId} {
+      allow create: if isSignedIn();
+      allow read, update, delete: if isStaff();
+    }
+
+    match /settings/{docId} {
+      allow read: if isStaff();
+      allow write: if isPrincipalAdmin();
+    }
+  }
+}
