@@ -1,0 +1,6 @@
+name = "salao-whatsapp-worker"
+main = "src/index.ts"
+compatibility_date = "2025-11-01"
+
+[vars]
+ALLOWED_ORIGIN = "*"
