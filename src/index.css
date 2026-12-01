@@ -1,3 +1,42 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    background-color: #F7F2EC;
+    color: #18101E;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-editorial {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+  }
+}
+
+@layer utilities {
+  .bg-gradient-maison {
+    background: linear-gradient(135deg, #2A1438 0%, #4A214B 52%, #964354 100%);
+  }
+
+  .bg-gradient-champagne {
+    background: linear-gradient(135deg, #F7F2EC 0%, #F9E6EA 50%, #EFE6F8 100%);
+  }
+
+  .bg-gradient-gold {
+    background: linear-gradient(135deg, #D8B98A 0%, #EBD4AE 50%, #C59B5F 100%);
+  }
+
+  .glass-header {
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .glass-dark {
+    background: rgba(24, 16, 30, 0.72);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+}
